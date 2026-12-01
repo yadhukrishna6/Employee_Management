@@ -1,7 +1,8 @@
 import dotenv from 'dotenv';
 import { z } from 'zod';
 
-dotenv.config();
+// .env.local (git-ignored, local secrets such as the license) first, then .env.
+dotenv.config({ path: ['.env.local', '.env'] });
 
 const envSchema = z.object({
   PORT: z.string().default('5000'),

@@ -4,6 +4,7 @@ import { sendError } from '../utils/response';
 
 export const validateRequest = (schema: AnyZodObject) => {
   return async (req: Request, res: Response, next: NextFunction) => {
+    try {
       // Sanitize query params: prune empty strings so optional validations work seamlessly
       const sanitizedQuery: Record<string, any> = {};
       if (req.query) {

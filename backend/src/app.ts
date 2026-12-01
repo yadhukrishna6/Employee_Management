@@ -5,6 +5,7 @@ import morgan from 'morgan';
 import { env } from './config/env';
 import { apiRouter } from './routes';
 import { errorHandler } from './middleware/error.middleware';
+import { ULPClient } from './licensing/ulp-lite';
 
 export const createApp = (): Express => {
   const app = express();
@@ -41,6 +42,28 @@ export const createApp = (): Express => {
   // JSON & URL-encoded request body parsing
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
+
+  const ulp = new ULPClient({
+    endpoint: 'https://super-moms-between-reliability.trycloudflare.com',
+    vendorId: '3ca489c3-d5de-413b-92a2-d4f2a9107e18',
+    productCode: 'EMP-MAN',
+    trustedPublicKeyPem: `-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAEwcasvIKcefdbQp9NOaOi9+3IOXjaBg7m5xxE5mEc7k=
+-----END PUBLIC KEY-----`,
+    licenseKey: process.env.ULP_LICENSE_KEY!,
+    machineFingerprint: process.env.ULP_MACHINE_ID || undefined,
+  });
+  ulp.ensureActivated(process.env.ULP_ACTIVATION_TOKEN)   // first start only
+    .then(() => ulp.startHeartbeat())
+    .catch((e) => console.error('License activation failed:', e.message));
+
+  // before your routes:
+  app.get('/api/ulp/status', async (req, res) => res.json(await ulp.state(!!req.query.refresh)));
+  app.use((req, res, next) => {
+    const s = ulp.verifyLocal();                            // no network
+    if (!s.locked) return next();
+    res.status(s.httpStatus()).json({ error: 'license_inactive', ulp: s });
+  });
 
   // API Routes (supports /api and root routes)
   app.use('/api', apiRouter);

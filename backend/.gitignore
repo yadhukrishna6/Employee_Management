@@ -1,0 +1,5 @@
+
+# Local secrets (license key, activation token). Never commit.
+.env.local
+# License state saved by the SDK after activation (contains the installation secret). Never commit.
+.ulp/
