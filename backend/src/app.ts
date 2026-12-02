@@ -47,8 +47,10 @@ export const createApp = (): Express => {
     endpoint: 'https://invoice-test-api.blueleaftechit.com',
     vendorId: 'f8c19636-f75b-4aff-aad1-15ac8a1032d5',
     productCode: 'EMP-MGT',
-    // Vendor Ed25519 public key (SPKI PEM), shown in Subscriptions > Issue License.
-    trustedPublicKeyPem: process.env.ULP_PUBLIC_KEY || '',
+    // Vendor Ed25519 public key (kid k-f8c19636-mx5wgnqf-bee6bc). Public, safe to commit; ULP_PUBLIC_KEY overrides it.
+    trustedPublicKeyPem: process.env.ULP_PUBLIC_KEY || `-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAjPcl83T6RDugQNK+7zVoKyE8BEEBmfqpJXevssoseyo=
+-----END PUBLIC KEY-----`,
     licenseKey: process.env.ULP_LICENSE_KEY!,
     machineFingerprint: process.env.ULP_MACHINE_ID || undefined,
   });
