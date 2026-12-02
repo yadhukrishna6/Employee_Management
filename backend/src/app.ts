@@ -44,12 +44,11 @@ export const createApp = (): Express => {
   app.use(express.urlencoded({ extended: true }));
 
   const ulp = new ULPClient({
-    endpoint: 'https://super-moms-between-reliability.trycloudflare.com',
-    vendorId: '3ca489c3-d5de-413b-92a2-d4f2a9107e18',
-    productCode: 'EMP-MAN',
-    trustedPublicKeyPem: `-----BEGIN PUBLIC KEY-----
-MCowBQYDK2VwAyEAEwcasvIKcefdbQp9NOaOi9+3IOXjaBg7m5xxE5mEc7k=
------END PUBLIC KEY-----`,
+    endpoint: 'https://invoice-test-api.blueleaftechit.com',
+    vendorId: 'f8c19636-f75b-4aff-aad1-15ac8a1032d5',
+    productCode: 'EMP-MGT',
+    // Vendor Ed25519 public key (SPKI PEM), shown in Subscriptions > Issue License.
+    trustedPublicKeyPem: process.env.ULP_PUBLIC_KEY || '',
     licenseKey: process.env.ULP_LICENSE_KEY!,
     machineFingerprint: process.env.ULP_MACHINE_ID || undefined,
   });
