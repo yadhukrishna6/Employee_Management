@@ -29,6 +29,10 @@ export interface ULPClientConfig {
   stateFile?: string; // default ./.ulp/lite-state.json
   machineFingerprint?: string | (() => string); // fixed id (Docker/Render): 64 lowercase hex as-is, else SHA-256. Default: hostname
   heartbeatIntervalMs?: number; // default 6 hours
+  /** Saved state JSON to start from instead of stateFile (e.g. read from a database on hosts with ephemeral disks). */
+  initialState?: string;
+  /** Called with the state JSON on every save, so it can be persisted somewhere durable. Must not throw. */
+  onSave?: (stateJson: string) => void;
 }
 
 export interface Notice { key: string; level: 'info' | 'warning' | 'danger'; title: string; message: string }
@@ -321,7 +325,8 @@ export class ULPClient {
 
   private load(): void {
     let d: any;
-    try { d = JSON.parse(fs.readFileSync(this.file, 'utf8')); } catch { return; } // missing or corrupt: start empty
+    try { d = JSON.parse(this.config.initialState ?? fs.readFileSync(this.file, 'utf8')); } catch { return; } // missing or corrupt: start empty
+    if (!d || typeof d !== 'object') return;
     const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
     this.deploymentId = str(d.deploymentId);
     this.deploymentSecret = str(d.deploymentSecret);
@@ -342,6 +347,10 @@ export class ULPClient {
     const anchorKids = Object.fromEntries(this.pinned.filter((a) => a.kid).map((a) => [a.fp, a.kid]));
     const data = { version: 1, deploymentId, deploymentSecret, token, endorsements, revokedKids: [...this.revoked], anchorKids,
       highWater, lastAttemptAt, lastHeartbeatAt, lastError };
+    if (this.config.onSave) {
+      try { this.config.onSave(JSON.stringify(data)); } catch (err: any) { console.warn(`[ULP] onSave failed: ${err?.message || err}`); }
+      [this.savedHighWater, this.bindingsChanged] = [highWater, false];
+    }
     try {
       fs.mkdirSync(path.dirname(this.file), { recursive: true });
       const tmp = `${this.file}.${process.pid}.${Date.now()}.tmp`;

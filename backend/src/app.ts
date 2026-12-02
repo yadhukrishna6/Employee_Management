@@ -7,7 +7,7 @@ import { apiRouter } from './routes';
 import { errorHandler } from './middleware/error.middleware';
 import { ULPClient } from './licensing/ulp-lite';
 
-export const createApp = (): Express => {
+export const createApp = (ulp: ULPClient): Express => {
   const app = express();
 
   // Security HTTP headers
@@ -43,22 +43,7 @@ export const createApp = (): Express => {
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
 
-  const ulp = new ULPClient({
-    endpoint: 'https://invoice-test-api.blueleaftechit.com',
-    vendorId: 'f8c19636-f75b-4aff-aad1-15ac8a1032d5',
-    productCode: 'EMP-MGT',
-    // Vendor Ed25519 public key (kid k-f8c19636-mx5wgnqf-bee6bc). Public, safe to commit; ULP_PUBLIC_KEY overrides it.
-    trustedPublicKeyPem: process.env.ULP_PUBLIC_KEY || `-----BEGIN PUBLIC KEY-----
-MCowBQYDK2VwAyEAjPcl83T6RDugQNK+7zVoKyE8BEEBmfqpJXevssoseyo=
------END PUBLIC KEY-----`,
-    licenseKey: process.env.ULP_LICENSE_KEY!,
-    machineFingerprint: process.env.ULP_MACHINE_ID || undefined,
-  });
-  ulp.ensureActivated(process.env.ULP_ACTIVATION_TOKEN)   // first start only
-    .then(() => ulp.startHeartbeat())
-    .catch((e) => console.error('License activation failed:', e.message));
-
-  // before your routes:
+  // License gate (client built in licensing/license.ts), before the routes:
   app.get('/api/ulp/status', async (req, res) => res.json(await ulp.state(!!req.query.refresh)));
   app.use((req, res, next) => {
     const s = ulp.verifyLocal();                            // no network
