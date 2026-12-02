@@ -2,14 +2,16 @@ import { createApp } from './app';
 import { env } from './config/env';
 import { prisma } from './config/database';
 import { logger } from './utils/logger';
-
-const app = createApp();
+import { createLicenseClient } from './licensing/license';
 
 const startServer = async () => {
   try {
     // Verify database connection
     await prisma.$connect();
     logger.info('🐘 Database connected successfully via Prisma');
+
+    // License state is kept in the database, so the client is built after connecting.
+    const app = createApp(await createLicenseClient());
 
     const server = app.listen(env.PORT, () => {
       logger.info(`🚀 Server running in ${env.NODE_ENV} mode on port ${env.PORT}`);
